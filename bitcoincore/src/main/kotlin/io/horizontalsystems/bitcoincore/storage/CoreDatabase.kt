@@ -1,12 +1,14 @@
 package io.horizontalsystems.bitcoincore.storage
 
-import androidx.sqlite.db.SupportSQLiteDatabase
+import android.content.Context
+import android.database.CursorWindow
+import android.os.Build
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
-import android.content.Context
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.horizontalsystems.bitcoincore.models.*
 import io.horizontalsystems.bitcoincore.storage.migrations.*
 
@@ -46,6 +48,17 @@ abstract class CoreDatabase : RoomDatabase() {
     companion object {
 
         fun getInstance(context: Context, dbName: String): CoreDatabase {
+            // BTC/SAFE wallets can have hundreds of UTXO join rows; default CursorWindow (~2MB)
+            // overflows and crashes getUnspents. Raise the process-wide window on API 28+.
+            // Use reflection: setCursorWindowSize is not always on the compile classpath.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    CursorWindow::class.java
+                        .getDeclaredMethod("setCursorWindowSize", Int::class.javaPrimitiveType)
+                        .invoke(null, 10 * 1024 * 1024)
+                } catch (_: Throwable) {
+                }
+            }
             return Room.databaseBuilder(context, CoreDatabase::class.java, dbName)
                     .allowMainThreadQueries()
                     .addMigrations(

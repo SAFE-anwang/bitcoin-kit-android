@@ -481,7 +481,18 @@ open class Storage(protected open val store: CoreDatabase) : IStorage {
     // TransactionOutput
 
     override fun getUnspentOutputs(): List<UnspentOutput> {
-        return store.output.getUnspents()
+        // Page through UTXOs so CursorWindow does not overflow on large wallets.
+        val pageSize = 100
+        val result = ArrayList<UnspentOutput>()
+        var offset = 0
+        while (true) {
+            val page = store.output.getUnspents(pageSize, offset)
+            if (page.isEmpty()) break
+            result.addAll(page)
+            if (page.size < pageSize) break
+            offset += pageSize
+        }
+        return result
     }
 
     override fun getPreviousOutput(input: TransactionInput): TransactionOutput? {

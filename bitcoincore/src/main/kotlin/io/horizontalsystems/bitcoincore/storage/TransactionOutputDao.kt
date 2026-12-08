@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import io.horizontalsystems.bitcoincore.models.TransactionOutput
 
@@ -28,16 +29,39 @@ interface TransactionOutputDao {
     @Query("DELETE FROM TransactionOutput WHERE transactionHash = :txHash")
     fun deleteByTxHash(txHash: ByteArray)
 
+    /**
+     * UTXO join for balance/spend. Stub out Transaction.serializedTxInfo / rawTransaction —
+     * those TEXT columns are unused here and blow past Android's ~2MB CursorWindow when
+     * hundreds of UTXOs are loaded at once.
+     */
+    @Transaction
     @Query("""
-        SELECT TransactionOutput.*, PublicKey.*, `Transaction`.*, Block.*
+        SELECT TransactionOutput.*, PublicKey.*,
+          `Transaction`.uid,
+          `Transaction`.hash,
+          `Transaction`.blockHash,
+          `Transaction`.version,
+          `Transaction`.lockTime,
+          `Transaction`.timestamp,
+          `Transaction`.`order`,
+          `Transaction`.isMine,
+          `Transaction`.isOutgoing,
+          `Transaction`.segwit,
+          `Transaction`.status,
+          '' AS serializedTxInfo,
+          `Transaction`.conflictingTxHash,
+          CAST(NULL AS TEXT) AS rawTransaction,
+          Block.*
         FROM TransactionOutput
           INNER JOIN PublicKey ON TransactionOutput.publicKeyPath = PublicKey.path
           INNER JOIN `Transaction` ON TransactionOutput.transactionHash = `Transaction`.hash
           LEFT JOIN Block ON `Transaction`.blockHash = Block.headerHash
         WHERE TransactionOutput.scriptType != 0 AND `Transaction`.conflictingTxHash IS NULL
           AND NOT EXISTS (SELECT previousOutputIndex FROM TransactionInput where TransactionInput.previousOutputTxHash = TransactionOutput.transactionHash and TransactionInput.previousOutputIndex = TransactionOutput.`index`)
+        ORDER BY TransactionOutput.transactionHash, TransactionOutput.`index`
+        LIMIT :limit OFFSET :offset
     """)
-    fun getUnspents(): List<UnspentOutput>
+    fun getUnspents(limit: Int, offset: Int): List<UnspentOutput>
 
     @Query("select * from TransactionOutput where transactionHash = :previousOutputTxHash and `index` = :previousOutputIndex limit 1")
     fun getPreviousOutput(previousOutputTxHash: ByteArray, previousOutputIndex: Int): TransactionOutput?
