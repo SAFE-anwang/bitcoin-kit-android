@@ -1,5 +1,6 @@
 package com.anwang.safewallet.safekit
 
+import io.horizontalsystems.bitcoincore.models.Checkpoint
 import io.horizontalsystems.bitcoincore.network.Network
 
 class TestNetSafe : Network() {
@@ -25,4 +26,8 @@ class TestNetSafe : Network() {
             "testnet-seed.dashdot.io",
             "test.dnsseed.masternode.io"
     )
+
+    // See MainNetSafe — do not rely on obfuscated javaClass.simpleName for assets.
+    override val bip44Checkpoint = Checkpoint("TestNetSafe-bip44.checkpoint")
+    override val lastCheckpoint = Checkpoint("TestNetSafe.checkpoint")
 }

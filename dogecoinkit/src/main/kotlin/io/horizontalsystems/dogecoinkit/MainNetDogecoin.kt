@@ -1,5 +1,6 @@
 package io.horizontalsystems.dogecoinkit
 
+import io.horizontalsystems.bitcoincore.models.Checkpoint
 import io.horizontalsystems.bitcoincore.network.Network
 
 class MainNetDogecoin : Network() {
@@ -25,4 +26,9 @@ class MainNetDogecoin : Network() {
         "seed2.multidoge.org",
         "seed.doger.dogecoin.com"
     )
+
+    // Hardcode asset names — Network defaults use javaClass.simpleName, which R8 renames
+    // (MainNetDogecoin -> h77) and then Checkpoint looks for h77.checkpoint (missing).
+    override val bip44Checkpoint = Checkpoint("MainNetDogecoin-bip44.checkpoint")
+    override val lastCheckpoint = Checkpoint("MainNetDogecoin.checkpoint")
 }

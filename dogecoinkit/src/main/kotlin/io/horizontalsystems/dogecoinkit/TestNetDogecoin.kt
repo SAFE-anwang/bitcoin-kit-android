@@ -1,5 +1,6 @@
 package io.horizontalsystems.dogecoinkit
 
+import io.horizontalsystems.bitcoincore.models.Checkpoint
 import io.horizontalsystems.bitcoincore.network.Network
 
 class TestNetDogecoin : Network() {
@@ -23,4 +24,8 @@ class TestNetDogecoin : Network() {
     override var dnsSeeds = listOf(
             "testseed.jrn.me.uk"
     )
+
+    // See MainNetDogecoin — do not rely on obfuscated javaClass.simpleName for assets.
+    override val bip44Checkpoint = Checkpoint("TestNetDogecoin-bip44.checkpoint")
+    override val lastCheckpoint = Checkpoint("TestNetDogecoin.checkpoint")
 }

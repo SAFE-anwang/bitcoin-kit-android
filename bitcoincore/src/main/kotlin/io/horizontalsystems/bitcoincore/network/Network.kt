@@ -31,6 +31,10 @@ abstract class Network {
     abstract var addressSegwitHrp: String
     abstract var addressScriptVersion: Int
 
+    // Checkpoint asset file names are derived from the Network subclass simpleName
+    // (e.g. MainNetDogecoin.checkpoint). R8 must NOT rename those subclasses, OR
+    // the subclass must override these with hardcoded filenames — otherwise release
+    // sync fails looking for e.g. h77.checkpoint. See app/proguard-rules.pro kit keeps.
     open val bip44Checkpoint = Checkpoint("${javaClass.simpleName}-bip44.checkpoint")
     open val lastCheckpoint = Checkpoint("${javaClass.simpleName}.checkpoint")
 

@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import io.horizontalsystems.bitcoincore.models.Checkpoint
 import io.horizontalsystems.bitcoincore.network.Network
-import io.reactivex.schedulers.Schedulers
 import java.util.*
 import java.util.logging.Logger
 import kotlin.collections.ArrayList
@@ -77,10 +76,14 @@ class MainNetSafe() : Network() {
         return true
     }
 
+    // Hardcode asset names — Network defaults use javaClass.simpleName, which R8 renames
+    // (MainNetSafe -> i77) and then Checkpoint looks for i77.checkpoint (missing).
+    override val bip44Checkpoint = Checkpoint("MainNetSafe-bip44.checkpoint")
+
     override val lastCheckpoint: Checkpoint
         get() = if (fallbackBlockDate == null) {
-            super.lastCheckpoint
+            Checkpoint("MainNetSafe.checkpoint")
         } else {
-            Checkpoint("${javaClass.simpleName}_${fallbackBlockDate}.checkpoint")
+            Checkpoint("MainNetSafe_${fallbackBlockDate}.checkpoint")
         }
 }
