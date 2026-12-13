@@ -76,6 +76,11 @@ class PeerConnection(
         } catch (e: Exception) {
             logger.info("close e=$e")
             close(e)
+        } catch (e: OutOfMemoryError) {
+            // OOM is an Error, not Exception — still tear down this peer so its buffers can be GC'd.
+            logger.warning("close OOM host=$host: $e")
+            close(Exception("Peer OOM", e))
+            throw e
         } finally {
             outputStream?.close()
             outputStream = null

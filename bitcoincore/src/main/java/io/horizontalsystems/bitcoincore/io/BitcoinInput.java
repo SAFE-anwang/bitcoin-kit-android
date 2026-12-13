@@ -198,6 +198,9 @@ public class BitcoinInput implements AutoCloseable {
         if (len == 0) {
             return "";
         }
+        if (len < 0 || len > MAX_READ_BYTES) {
+            throw new IOException("Bad string length: " + len);
+        }
         byte[] buffer = new byte[(int) len];
         readFully(buffer);
         return new String(buffer, StandardCharsets.UTF_8);
@@ -214,10 +217,16 @@ public class BitcoinInput implements AutoCloseable {
         if (len == 0) {
             return EMPTY_BYTES;
         }
+        if (len < 0 || len > MAX_READ_BYTES) {
+            throw new IOException("Bad byte length: " + len);
+        }
         byte[] buffer = new byte[len];
         readFully(buffer);
         return buffer;
     }
+
+    /** Absolute ceiling for any single readBytes/readString on a live socket stream. */
+    private static final int MAX_READ_BYTES = 2 * 1024 * 1024;
 
     @Override
     public void close() throws IOException {

@@ -1,5 +1,6 @@
 package io.horizontalsystems.bitcoincore.network.messages
 
+import io.horizontalsystems.bitcoincore.exceptions.BitcoinException
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.bitcoincore.io.BitcoinInputMarkable
 import io.horizontalsystems.bitcoincore.io.BitcoinOutput
@@ -33,12 +34,20 @@ class InvMessageParser : IMessageParser {
     override val command: String = "inv"
 
     override fun parseMessage(input: BitcoinInputMarkable): IMessage {
-        val count = input.readVarInt() // do not store count
+        val count = input.readVarInt()
+        // Bitcoin Core MAX_INV_SZ = 50_000; reject before List(count) pre-allocates.
+        if (count < 0 || count > MAX_INV_SZ) {
+            throw BitcoinException("Bad inv count: $count")
+        }
         val inventory = List(count.toInt()) {
             InventoryItem(input)
         }
 
         return InvMessage(inventory)
+    }
+
+    companion object {
+        private const val MAX_INV_SZ = 50_000L
     }
 }
 

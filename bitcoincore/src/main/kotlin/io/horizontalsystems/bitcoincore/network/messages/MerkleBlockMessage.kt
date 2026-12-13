@@ -1,7 +1,6 @@
 package io.horizontalsystems.bitcoincore.network.messages
 
-import android.util.Log
-import io.horizontalsystems.bitcoincore.extensions.toHexString
+import io.horizontalsystems.bitcoincore.exceptions.BitcoinException
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.bitcoincore.io.BitcoinInputMarkable
 import io.horizontalsystems.bitcoincore.serializers.BlockHeaderParser
@@ -41,15 +40,30 @@ class MerkleBlockMessageParser(private val blockHeaderParser: BlockHeaderParser)
     override fun parseMessage(input: BitcoinInputMarkable): IMessage {
         val header = blockHeaderParser.parse(input)
         val txCount = input.readInt()
+        if (txCount < 0 || txCount > MAX_TX_COUNT) {
+            throw BitcoinException("Bad merkle txCount: $txCount")
+        }
 
         val hashCount = input.readVarInt().toInt()
+        // Each hash is 32 bytes; reject before allocating the list / reading past the payload.
+        if (hashCount < 0 || hashCount > txCount.coerceAtLeast(1) * 2 || hashCount * 32L > input.remaining()) {
+            throw BitcoinException("Bad merkle hashCount: $hashCount")
+        }
         val hashes: MutableList<ByteArray> = mutableListOf()
         repeat(hashCount) {
             hashes.add(input.readBytes(32))
         }
 
         val flagsCount = input.readVarInt().toInt()
+        if (flagsCount < 0 || flagsCount > input.remaining()) {
+            throw BitcoinException("Bad merkle flagsCount: $flagsCount")
+        }
         val flags = input.readBytes(flagsCount)
         return MerkleBlockMessage(header, txCount, hashCount, hashes, flagsCount, flags)
+    }
+
+    companion object {
+        // Matches MerkleBlockExtractor's practical bound for 1MB blocks (~16k txs).
+        private const val MAX_TX_COUNT = 100_000
     }
 }

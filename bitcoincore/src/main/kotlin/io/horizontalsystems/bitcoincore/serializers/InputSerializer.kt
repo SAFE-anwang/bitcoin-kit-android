@@ -71,14 +71,20 @@ object InputSerializer {
 
     fun deserializeWitness(input: BitcoinInputMarkable): MutableList<ByteArray> {
         val stackSize = input.readVarInt()
+        if (stackSize < 0 || stackSize > MAX_WITNESS_STACK) {
+            throw IllegalArgumentException("Bad witness stack size: $stackSize")
+        }
         val witnessData = mutableListOf<ByteArray>()
 
         for (i in 0 until stackSize) {
             val dataSize = input.readVarInt()
+            // readBytes on BitcoinInputMarkable already bounds to remaining payload
             val data = input.readBytes(dataSize.toInt())
             witnessData.add(data)
         }
 
         return witnessData
     }
+
+    private const val MAX_WITNESS_STACK = 10_000L
 }

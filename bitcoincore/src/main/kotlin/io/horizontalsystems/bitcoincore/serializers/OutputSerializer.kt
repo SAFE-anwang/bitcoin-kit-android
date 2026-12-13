@@ -7,6 +7,7 @@ import io.horizontalsystems.bitcoincore.models.TransactionOutput
 
 object OutputSerializer {
 
+    private const val MAX_RESERVE_LENGTH = 1_024L
 
     fun deserialize(input: BitcoinInputMarkable, vout: Long, txVersion: Int): TransactionOutput {
         val value = input.readLong()
@@ -17,6 +18,10 @@ object OutputSerializer {
         if ( txVersion >= 102 ){
             val unlockedHeight = input.readLong();
             val reserveLength = input.readVarInt();
+            // Real SAFE reserves are a few bytes; bound before allocate.
+            if (reserveLength < 0 || reserveLength > MAX_RESERVE_LENGTH) {
+                throw IllegalArgumentException("Bad SAFE reserve length: $reserveLength")
+            }
             val reserve = input.readBytes( reserveLength.toInt() );
             /* var reserveHex = reserve.toHexString(); */
             return TransactionOutput(value, index, lockingScript,unlockedHeight = unlockedHeight,reserve = reserve)

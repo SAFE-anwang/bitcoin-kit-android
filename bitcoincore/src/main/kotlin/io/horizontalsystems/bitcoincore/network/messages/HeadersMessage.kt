@@ -1,6 +1,7 @@
 package io.horizontalsystems.bitcoincore.network.messages
 
 import io.horizontalsystems.bitcoincore.core.IHasher
+import io.horizontalsystems.bitcoincore.exceptions.BitcoinException
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.bitcoincore.io.BitcoinInputMarkable
 import io.horizontalsystems.bitcoincore.io.BitcoinOutput
@@ -17,6 +18,10 @@ class HeadersMessageParser(private val hasher: IHasher) : IMessageParser {
 
     override fun parseMessage(input: BitcoinInputMarkable): IMessage {
         val count = input.readVarInt().toInt()
+        // Bitcoin Core MAX_HEADERS_RESULTS = 2000
+        if (count < 0 || count > MAX_HEADERS) {
+            throw BitcoinException("Bad headers count: $count")
+        }
 
         val headers = Array(count) {
             val version = input.readInt()
@@ -40,6 +45,10 @@ class HeadersMessageParser(private val hasher: IHasher) : IMessageParser {
         }
 
         return HeadersMessage(headers)
+    }
+
+    companion object {
+        private const val MAX_HEADERS = 2_000
     }
 }
 

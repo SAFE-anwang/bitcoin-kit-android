@@ -18,6 +18,39 @@ public final class BitcoinInputMarkable extends BitcoinInput {
         this.count = data.length;
     }
 
+    /** Bytes still unread in this message payload. */
+    public int remaining() throws IOException {
+        return in.available();
+    }
+
+    /**
+     * Bound allocations to remaining payload bytes so a malicious varint cannot
+     * force a multi-hundred-MB ByteArray from a small message.
+     */
+    @Override
+    public byte[] readBytes(int len) throws IOException {
+        if (len < 0) {
+            throw new IOException("Negative length: " + len);
+        }
+        int remaining = remaining();
+        if (len > remaining) {
+            throw new IOException("Read past end: len=" + len + " remaining=" + remaining);
+        }
+        return super.readBytes(len);
+    }
+
+    @Override
+    public String readString() throws IOException {
+        long len = readVarInt();
+        if (len == 0) {
+            return "";
+        }
+        if (len < 0 || len > remaining()) {
+            throw new IOException("Bad string length: " + len + " remaining=" + remaining());
+        }
+        return new String(readBytes((int) len), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     /**
      *Marks the InputStream
      */

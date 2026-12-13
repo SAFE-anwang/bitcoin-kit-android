@@ -9,14 +9,19 @@ object ExecutorsUtil {
     /*val executorService = Executors.newFixedThreadPool(30)
     val peerThreadPool = Executors.newFixedThreadPool(100)*/
 
-    private val executorService = ThreadPoolExecutor(30, 30,
-    0L, TimeUnit.MILLISECONDS,
-    LinkedBlockingQueue<Runnable>()
-    )
-    private val peerThreadPool = ThreadPoolExecutor(200, 200,
-        0L, TimeUnit.MILLISECONDS,
-        LinkedBlockingQueue<Runnable>()
-    )
+    // Bounded pools: keepAlive + allowCoreThreadTimeOut so idle kit peers don't pin 200 threads.
+    private val executorService = ThreadPoolExecutor(
+        8, 30,
+        60L, TimeUnit.SECONDS,
+        LinkedBlockingQueue()
+    ).also { it.allowCoreThreadTimeOut(true) }
+
+    // ~several kits × 10 peers; 200 fixed threads was excessive process-wide stack/heap pressure.
+    private val peerThreadPool = ThreadPoolExecutor(
+        16, 64,
+        60L, TimeUnit.SECONDS,
+        LinkedBlockingQueue()
+    ).also { it.allowCoreThreadTimeOut(true) }
 
     fun getExecutorService():ThreadPoolExecutor {
         return executorService

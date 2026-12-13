@@ -36,6 +36,11 @@ class NetworkMessageParser(private val magic: Long) {
 
         val command = getCommandFrom(input.readBytes(12))
         val payloadLength = input.readInt()
+        // Reject before ByteArray allocation — peers can set any uint32 length in the header.
+        // Bitcoin Core uses 4MB; keep a mobile-friendly cap (filtered merkle/tx never need more).
+        if (payloadLength < 0 || payloadLength > MAX_PAYLOAD_LENGTH) {
+            throw BitcoinException("Bad payload length: $payloadLength (max=$MAX_PAYLOAD_LENGTH)")
+        }
         val expectedChecksum = ByteArray(4)
         input.readFully(expectedChecksum)
         val payload = ByteArray(payloadLength)
@@ -79,6 +84,11 @@ class NetworkMessageParser(private val magic: Long) {
     private fun getCheckSum(payload: ByteArray): ByteArray {
         val hash = HashUtils.doubleSha256(payload)
         return hash.copyOfRange(0, 4)
+    }
+
+    companion object {
+        /** Max accepted P2P payload size before allocating (bytes). */
+        const val MAX_PAYLOAD_LENGTH = 2 * 1024 * 1024
     }
 }
 
