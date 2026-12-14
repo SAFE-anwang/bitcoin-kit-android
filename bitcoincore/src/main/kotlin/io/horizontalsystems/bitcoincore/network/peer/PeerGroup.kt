@@ -126,9 +126,10 @@ class PeerGroup(
     override fun onReceiveMessage(peer: Peer, message: IMessage) {
         if (message is AddrMessage && handleAddrMessage) {
             val peerIps = message.addresses
-                // exclude peers those don't support bloom filter
+                // exclude peers those don't support bloom filter (when the network still needs BIP37)
                 .filter {
-                    it.services and network.serviceBloomFilter == network.serviceBloomFilter
+                    !network.requireBloomFilterPeers ||
+                        it.services and network.serviceBloomFilter == network.serviceBloomFilter
                 }
                 .map {
                     InetAddress.getByAddress(it.address)

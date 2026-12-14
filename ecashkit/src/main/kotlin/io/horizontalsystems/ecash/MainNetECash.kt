@@ -21,6 +21,8 @@ class MainNetECash : Network() {
     override val dustRelayTxFee = 1000 // https://github.com/Bitcoin-ABC/bitcoin-abc/blob/master/src/policy/policy.h#L78
     override val sigHashForked = true
     override val sigHashValue = Sighash.FORKID or Sighash.ALL
+    // ABC 0.34.5+ ships with -peerbloomfilters=0; public peers never set NODE_BLOOM.
+    override val requireBloomFilterPeers: Boolean = false
 
     override var dnsSeeds = listOf(
         "seed.bitcoinabc.org",      // Bitcoin ABC seeder

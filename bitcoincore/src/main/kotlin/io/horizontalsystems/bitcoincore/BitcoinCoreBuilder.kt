@@ -430,6 +430,7 @@ class BitcoinCoreBuilder {
                     BlockchairApi(network.blockchairChainId)
                 }
                 val lastBlockProvider = BlockchairLastBlockProvider(blockchairApi)
+                val apiOnlyRestore = !network.requireBloomFilterPeers
                 apiSyncer = BlockchairApiSyncer(
                     storage,
                     restoreKeyConverterChain,
@@ -437,7 +438,10 @@ class BitcoinCoreBuilder {
                     lastBlockProvider,
                     publicKeyManager,
                     blockchain,
-                    apiSyncStateManager
+                    apiSyncStateManager,
+                    blockSyncer = if (apiOnlyRestore) blockSyncer else null,
+                    blockchairApi = if (apiOnlyRestore) blockchairApi else null,
+                    restoreTransactionsFromApi = apiOnlyRestore,
                 )
                 initialDownload = BlockDownload(blockSyncer, peerManager, merkleBlockExtractor)
             }

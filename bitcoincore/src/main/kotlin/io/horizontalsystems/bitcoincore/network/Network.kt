@@ -10,6 +10,12 @@ abstract class Network {
     open val syncableFromApi = true
     val bloomFilterVersion = 70000
     open val noBloomVersion = 70011
+    /**
+     * When false, peers that do not advertise NODE_BLOOM are still accepted.
+     * Bitcoin ABC 0.34.5+ (eCash) disables bloom by default, so filtered-block
+     * IBD is no longer viable on public peers — use Blockchair API restore instead.
+     */
+    open val requireBloomFilterPeers: Boolean = true
     val networkServices = 0L
     val serviceFullNode = 1L
     val serviceBloomFilter = 4L

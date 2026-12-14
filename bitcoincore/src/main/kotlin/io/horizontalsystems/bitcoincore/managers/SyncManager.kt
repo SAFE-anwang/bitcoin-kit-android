@@ -124,6 +124,18 @@ class SyncManager(
     override fun onSyncSuccess() {
         forceAddedBlocksTotal = storage.getApiBlockHashesCount()
 
+        // Blockchair restore with nothing left to download from peers — finish now.
+        // Critical for eCash: public peers no longer serve bloom filters, so waiting
+        // on PeerGroup would leave Syncing(0%) forever.
+        if (syncMode is SyncMode.Blockchair && forceAddedBlocksTotal == 0) {
+            foundTransactionsCount = 0
+            syncState = KitState.Synced
+            if (!peerGroup.running) {
+                peerGroup.start()
+            }
+            return
+        }
+
         if (peerGroup.running) {
             if (foundTransactionsCount > 0) {
                 foundTransactionsCount = 0

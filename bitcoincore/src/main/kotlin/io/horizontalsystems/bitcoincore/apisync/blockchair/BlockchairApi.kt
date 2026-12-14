@@ -45,12 +45,23 @@ class BlockchairApi(
                     )
                     transactionItemsMap[transaction.hash] = transactionItem
                 }
+                transactionItem.transactionHashes.add(transaction.hash)
                 addressItems.firstOrNull { it.address == transaction.address }?.let { addressItem ->
                     transactionItem.addressItems += addressItem
                 }
             }
         }
         return transactionItemsMap.values.toList()
+    }
+
+    /** Raw transaction hex for API-only restore when BIP37 peers are unavailable. */
+    fun rawTransaction(hash: String): String {
+        val url = "$chainId/raw/transaction/$hash"
+        val response = apiManager.doOkHttpGet(url).asObject()
+        val data = response.get("data").asObject()
+        val entry = data.get(hash)?.asObject()
+            ?: data.iterator().next().value.asObject()
+        return entry.get("raw_transaction").asString()
     }
 
     fun blockHashes(heights: List<Int>): Map<Int, String> {
